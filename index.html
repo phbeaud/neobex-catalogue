@@ -99,6 +99,10 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-
 .td-qty{font-size:11.5px;color:var(--text-subtle);line-height:1.35;font-weight:400}
 .mil{display:inline-block;margin-left:4px;padding:1px 5px;background:var(--gpale);color:var(--green);font-size:9.5px;font-weight:600;border-radius:4px;vertical-align:middle;font-family:'JetBrains Mono',monospace}
 .nbx-badge{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1.5px 7px;background:linear-gradient(135deg,#1B4F8A,#2a6fb5);color:#fff;font-size:9px;font-weight:700;letter-spacing:.03em;border-radius:20px;vertical-align:middle;box-shadow:0 1px 3px rgba(27,79,138,.3)}
+.pop-badge{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1.5px 7px;background:#EBF5E1;color:#3D7A1E;border:1px solid #D3E8C2;font-size:9.5px;font-weight:700;letter-spacing:.02em;border-radius:20px;vertical-align:middle;white-space:nowrap}
+.pop-badge svg{flex-shrink:0}
+.gcard-img .pop-badge{position:absolute;top:8px;left:8px;margin:0;z-index:2;background:rgba(235,245,225,.95);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.detail-name .pop-badge{font-size:10.5px;padding:2px 8px}
 .nbx-badge .nbx-dot{width:5px;height:5px;border-radius:50%;background:#6BAC3F;flex-shrink:0}
 .gcard-name .nbx-badge{margin-left:4px;font-size:8.5px;padding:1px 6px}
 .pname-link{cursor:pointer;transition:color .12s}
@@ -571,6 +575,9 @@ body.edit .td-img::after{content:'✎';position:absolute;top:4px;right:3px;backg
       <input type="text" id="edit-mil" placeholder="ex: 5MIL">
     </div>
     <div class="frow">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none"><input type="checkbox" id="edit-featured" style="width:auto;margin:0"> ★ Produit en vedette — étiquette « Populaire » et en tête de sa catégorie</label>
+    </div>
+    <div class="frow">
       <label>Tailles (séparées par virgule)</label>
       <input type="text" id="edit-sizes" placeholder="ex: S, M, L, XL">
     </div>
@@ -720,6 +727,7 @@ async function loadProducts() {
         img: row.img_url || '',
         spec: row.spec_url || '',
         spec_en: row.spec_url_en || '',
+        featured: !!row.featured,
         sort_order: row.sort_order || 0
       };
     });
@@ -1026,6 +1034,7 @@ function openEditModal(i){
   document.getElementById('edit-cat').value=p.cat_en||'HAND PROTECTION';
   document.getElementById('edit-qty').value=p.qty||'';
   document.getElementById('edit-mil').value=p.mil||'';
+  document.getElementById('edit-featured').checked=!!p.featured;
   document.getElementById('edit-sizes').value=(p.sizes||[]).join(', ');
   document.getElementById('edit-cost').value = (COSTS[p.id] !== undefined && COSTS[p.id] !== null) ? COSTS[p.id] : '';
   document.getElementById('edit-spec').value = p.spec || '';
@@ -1045,6 +1054,7 @@ function openAddModal(){
   document.getElementById('edit-cat').value='HAND PROTECTION';
   document.getElementById('edit-qty').value='';
   document.getElementById('edit-mil').value='';
+  document.getElementById('edit-featured').checked=false;
   document.getElementById('edit-sizes').value='';
   document.getElementById('edit-cost').value='';
   document.getElementById('edit-spec').value='';
@@ -1264,7 +1274,8 @@ async function saveEditModal(){
       cat_en: cat, cat_fr: catFr, cat_en_label: cat,
       qty: qty, mil: mil, sizes: sizes, skus: skus,
       spec_url: document.getElementById('edit-spec').value.trim(),
-      spec_url_en: document.getElementById('edit-spec-en').value.trim()
+      spec_url_en: document.getElementById('edit-spec-en').value.trim(),
+      featured: document.getElementById('edit-featured').checked
     };
     var productId;
     if(editIdx !== null){
@@ -1279,7 +1290,7 @@ async function saveEditModal(){
       P.push({
         id: row.id, cat_en: row.cat_en, cat_fr: row.cat_fr, cat_en_label: row.cat_en_label,
         name_en: row.name_en, name_fr: row.name_fr, skus: row.skus||[], sizes: row.sizes||[],
-        qty: row.qty||'', mil: row.mil||'', img: row.img_url||'', spec: row.spec_url||'', spec_en: row.spec_url_en||'', sort_order: row.sort_order||0
+        qty: row.qty||'', mil: row.mil||'', img: row.img_url||'', spec: row.spec_url||'', spec_en: row.spec_url_en||'', featured: !!row.featured, sort_order: row.sort_order||0
       });
     }
     // Cost: upsert or delete based on input
@@ -1429,7 +1440,7 @@ function renderListView(or_, gr){
         + '<button class="ibtn ibtn-del" onclick="askDelete('+i+')" title="Supprimer">'+delIcon+'</button>'
         + '</td>'
         + '<td class="td-img">'+imgHTML(i, src)+'</td>'
-        + '<td class="tdn"><span class="pname-link" onclick="event.stopPropagation();openDetail(\''+p.id+'\')" title="'+(lg==='fr'?'Voir la fiche':'View details')+'">'+nm+'</span>'+(p.mil?'<span class="mil">'+p.mil+'</span>':'')+neobexBadgeHTML(p)+specBadgeHTML(p)+(det?'<br>'+det:'')+compatBadgeHTML(p)+'</td>'
+        + '<td class="tdn"><span class="pname-link" onclick="event.stopPropagation();openDetail(\''+p.id+'\')" title="'+(lg==='fr'?'Voir la fiche':'View details')+'">'+nm+'</span>'+(p.mil?'<span class="mil">'+p.mil+'</span>':'')+popBadgeHTML(p)+neobexBadgeHTML(p)+specBadgeHTML(p)+(det?'<br>'+det:'')+compatBadgeHTML(p)+'</td>'
         + '<td class="td-qty">'+(p.qty||'')+'</td>'
         + '<td>'+skuCellA(p.skus, q)+'</td>'
         + '</tr>';
@@ -1457,7 +1468,7 @@ function renderGridView(or_, gr){
       if(p.skus.length>2) skus += '<span class="sku" style="background:transparent;border:none;color:var(--text-subtle)">+'+(p.skus.length-2)+'</span>';
       h += '<div class="gcard '+(isH?'hidden ':'')+sel+'" data-pid="'+p.id+'">'
         + '<div class="gcard-cb">'+cbHTML(p.id)+'</div>'
-        + '<div class="gcard-img">'+imgC+'</div>'
+        + '<div class="gcard-img" style="position:relative">'+popBadgeHTML(p)+imgC+'</div>'
         + '<div class="gcard-body">'
         + '<div class="gcard-name"><span class="pname-link" onclick="event.stopPropagation();openDetail(\''+p.id+'\')" title="'+(lg==='fr'?'Voir la fiche':'View details')+'">'+nm+'</span>'+(p.mil?' <span class="mil">'+p.mil+'</span>':'')+neobexBadgeHTML(p)+specBadgeHTML(p)+'</div>'
         + compatBadgeHTML(p)
@@ -1768,6 +1779,10 @@ function isNeobexProduct(p){
   var s = ((p.name_fr || '') + ' ' + (p.name_en || '')).toLowerCase();
   return s.indexOf('neobex') >= 0;
 }
+function popBadgeHTML(p){
+  if(!p.featured) return '';
+  return '<span class="pop-badge" title="'+(lg==='fr'?'Un de nos produits les plus demandés':'One of our most requested products')+'"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.9L22 9.6l-5.5 4.8L18.2 22 12 18.3 5.8 22l1.7-7.6L2 9.6l7.1-.7z"/></svg>'+(lg==='fr'?'Populaire':'Popular')+'</span>';
+}
 function neobexBadgeHTML(p){
   if(!isNeobexProduct(p)) return '';
   return '<span class="nbx-badge" title="'+(lg==='fr'?'Produit de marque Neobex':'Neobex brand product')+'"><span class="nbx-dot"></span>NEOBEX</span>';
@@ -1830,7 +1845,7 @@ function openDetail(pid){
   var html = '<div class="detail-hero">'+imgHtml+'</div>'
     + '<div class="detail-content">'
     + '<div class="detail-cat">'+_escHtml(catLabel)+ (isNeobexProduct(p)?neobexBadgeHTML(p):'') +'</div>'
-    + '<div class="detail-name">'+_escHtml(name)+(p.mil?' <span class="mil">'+_escHtml(p.mil)+'</span>':'')+'</div>'
+    + '<div class="detail-name">'+_escHtml(name)+(p.mil?' <span class="mil">'+_escHtml(p.mil)+'</span>':'')+popBadgeHTML(p)+'</div>'
     + (showAlt ? '<div class="detail-name-en">'+_escHtml(altName)+'</div>' : '')
     + '<div class="detail-specs">'+specs+'</div>'
     + (specFor(p) ? '<a class="detail-doc" href="'+_escHtml(specFor(p))+'" target="_blank" rel="noopener">'
@@ -2600,6 +2615,7 @@ function buildClientHtml(pdata){
     var suivre=function(nom,d){ try{ if(!editeur()) gtag('event',nom,Object.assign({langue:lg},d||{})); }catch(e){} };
     var nomProduit=function(id){ try{ for(var i=0;i<P.length;i++) if(P[i].id===id) return (P[i].name_fr||P[i].name_en||'').slice(0,100); }catch(e){} return ''; };
     var catProduit=function(id){ try{ for(var i=0;i<P.length;i++) if(P[i].id===id) return P[i].cat_en||''; }catch(e){} return ''; };
+    var vedette=function(id){ try{ for(var i=0;i<P.length;i++) if(P[i].id===id) return !!P[i].featured; }catch(e){} return false; };
     var nbSel=function(){ try{ return Object.keys(Cart.items||{}).length; }catch(e){ return 0; } };
     // Enveloppe une fonction existante sans changer son comportement.
     var apres=function(obj,nom,fn){
@@ -2607,7 +2623,7 @@ function buildClientHtml(pdata){
       obj[nom]=function(){ var r=orig.apply(this,arguments); try{ fn.apply(this,arguments); }catch(e){} return r; };
     };
 
-    apres(window,'openDetail',function(id){ suivre('vue_produit',{produit:nomProduit(id),categorie:catProduit(id)}); });
+    apres(window,'openDetail',function(id){ suivre('vue_produit',{produit:nomProduit(id),categorie:catProduit(id),vedette:vedette(id)}); });
     apres(window,'sc',function(btn){ suivre('filtre_categorie',{categorie:(btn&&btn.dataset&&btn.dataset.cat)||''}); });
     apres(window,'setBrand',function(b){ suivre('filtre_marque',{marque:String(b||'')}); });
     apres(window,'setView',function(v){ suivre('changement_vue',{vue:String(v||'')}); });
@@ -2616,7 +2632,7 @@ function buildClientHtml(pdata){
     if(window.Cart){
       apres(Cart,'toggle',function(id){
         var dedans=!!(Cart.items&&Cart.items[id]);
-        suivre(dedans?'ajout_selection':'retrait_selection',{produit:nomProduit(id),categorie:catProduit(id)});
+        suivre(dedans?'ajout_selection':'retrait_selection',{produit:nomProduit(id),categorie:catProduit(id),vedette:vedette(id)});
       });
       apres(Cart,'toggleAllVisible',function(){ suivre('tout_selectionner',{nb_produits:nbSel()}); });
       apres(Cart,'open',function(){ suivre('ouverture_selection',{nb_produits:nbSel()}); });
