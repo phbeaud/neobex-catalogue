@@ -4,6 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Neobex — Catalogue 2026</title>
+<meta name="description" content="Catalogue Neobex 2026 : gants jetables et de travail, EPI, papier, sacs à ordures et produits nettoyants pour entreprises au Québec. Sélectionnez vos produits et demandez une soumission.">
+<link rel="canonical" href="https://catalogue.neobex.ca/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_CA">
+<meta property="og:site_name" content="Neobex">
+<meta property="og:title" content="Neobex — Catalogue 2026">
+<meta property="og:description" content="Gants, EPI, papier, sacs et produits nettoyants. Sélectionnez vos produits et demandez votre soumission.">
+<meta property="og:url" content="https://catalogue.neobex.ca/">
+<meta property="og:image" content="https://catalogue.neobex.ca/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Neobex — Catalogue 2026">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Neobex — Catalogue 2026">
+<meta name="twitter:description" content="Gants, EPI, papier, sacs et produits nettoyants. Demandez votre soumission.">
+<meta name="twitter:image" content="https://catalogue.neobex.ca/og-image.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#0A2540;--accent:#2563EB;--accent-soft:#EFF4FE;--bg:#FAFAF9;--surface:#FFFFFF;--border:#EBEAE8;--text:#0C0A09;--text-muted:#57534E;--text-subtle:#A8A29E;--blue:#0A2540;--bpale:#EFF4FE;--green:#6BAC3F;--gpale:#EBF5E1;--g50:#FAFAF9;--g100:#F5F5F4;--g200:#EBEAE8;--g300:#D6D3D1;--g500:#A8A29E;--g700:#57534E;--g900:#0C0A09;--white:#fff;--red:#EF4444;--rpale:#FEF2F2;--r:10px;--sh1:0 1px 2px rgba(0,0,0,.04),0 1px 3px rgba(0,0,0,.06);--sh2:0 1px 2px rgba(0,0,0,.05),0 2px 6px rgba(0,0,0,.06)}
@@ -2560,5 +2576,85 @@ function buildClientHtml(pdata){
 
 </script>
 
+<script>
+// Mesure du catalogue (GA4, meme propriete que neobex.ca).
+// catalogue.neobex.ca/?no-track exclut ce navigateur ; ?track annule.
+// Les editeurs connectes ne sont jamais comptes. Tout est enveloppe : une
+// panne de mesure ne doit jamais casser le catalogue.
+(function(){
+  try{
+    var GA_ID='G-WVJWYMSCFS', CLE='neobex_trafic_interne';
+    var p=new URLSearchParams(location.search);
+    try{ if(p.has('no-track')) localStorage.setItem(CLE,'1'); else if(p.has('track')) localStorage.removeItem(CLE); }catch(e){}
+    var exclu=false; try{ exclu=localStorage.getItem(CLE)==='1'; }catch(e){}
+    var editeur=function(){ try{ return typeof isLoggedIn==='function' && isLoggedIn(); }catch(e){ return false; } };
+    if(exclu || navigator.webdriver===true || editeur()) return;
+
+    window.dataLayer=window.dataLayer||[];
+    window.gtag=window.gtag||function(){ dataLayer.push(arguments); };
+    var s=document.createElement('script'); s.async=true;
+    s.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID; document.head.appendChild(s);
+    gtag('js',new Date());
+    gtag('config',GA_ID,{anonymize_ip:true,transport_type:'beacon'});
+
+    var suivre=function(nom,d){ try{ if(!editeur()) gtag('event',nom,Object.assign({langue:lg},d||{})); }catch(e){} };
+    var nomProduit=function(id){ try{ for(var i=0;i<P.length;i++) if(P[i].id===id) return (P[i].name_fr||P[i].name_en||'').slice(0,100); }catch(e){} return ''; };
+    var catProduit=function(id){ try{ for(var i=0;i<P.length;i++) if(P[i].id===id) return P[i].cat_en||''; }catch(e){} return ''; };
+    var nbSel=function(){ try{ return Object.keys(Cart.items||{}).length; }catch(e){ return 0; } };
+    // Enveloppe une fonction existante sans changer son comportement.
+    var apres=function(obj,nom,fn){
+      var orig=obj[nom]; if(typeof orig!=='function') return;
+      obj[nom]=function(){ var r=orig.apply(this,arguments); try{ fn.apply(this,arguments); }catch(e){} return r; };
+    };
+
+    apres(window,'openDetail',function(id){ suivre('vue_produit',{produit:nomProduit(id),categorie:catProduit(id)}); });
+    apres(window,'sc',function(btn){ suivre('filtre_categorie',{categorie:(btn&&btn.dataset&&btn.dataset.cat)||''}); });
+    apres(window,'setBrand',function(b){ suivre('filtre_marque',{marque:String(b||'')}); });
+    apres(window,'setView',function(v){ suivre('changement_vue',{vue:String(v||'')}); });
+    apres(window,'setLang',function(l){ suivre('changement_langue',{langue:String(l||'')}); });
+    apres(window,'generateDesignedPDF',function(){ suivre('telechargement_pdf',{nb_produits:nbSel()}); });
+    if(window.Cart){
+      apres(Cart,'toggle',function(id){
+        var dedans=!!(Cart.items&&Cart.items[id]);
+        suivre(dedans?'ajout_selection':'retrait_selection',{produit:nomProduit(id),categorie:catProduit(id)});
+      });
+      apres(Cart,'toggleAllVisible',function(){ suivre('tout_selectionner',{nb_produits:nbSel()}); });
+      apres(Cart,'open',function(){ suivre('ouverture_selection',{nb_produits:nbSel()}); });
+      apres(Cart,'openSubmit',function(){ suivre('debut_envoi_selection',{nb_produits:nbSel()}); });
+      var envoyer=Cart.submit;
+      if(typeof envoyer==='function') Cart.submit=async function(){
+        var n=nbSel();
+        var r=await envoyer.apply(this,arguments);
+        try{
+          if(document.getElementById('submit-success').style.display==='') suivre('envoi_selection',{nb_produits:n});
+          else { var t=(document.getElementById('sf-err')||{}).textContent||''; if(t) suivre('echec_envoi_selection',{raison:t.slice(0,100)}); }
+        }catch(e){}
+        return r;
+      };
+    }
+
+    // Recherche : on attend que la saisie se calme pour ne compter que le terme final.
+    var champ=document.getElementById('search'), minut;
+    if(champ) champ.addEventListener('input',function(){
+      clearTimeout(minut);
+      minut=setTimeout(function(){
+        var t=champ.value.trim(); if(t.length<2) return;
+        var n=0; try{ n=fp().length; }catch(e){}
+        suivre(n?'recherche':'recherche_sans_resultat',{terme:t.slice(0,80).toLowerCase(),nb_resultats:n,categorie:ct});
+      },1500);
+    });
+
+    document.addEventListener('click',function(e){
+      var a=e.target.closest&&e.target.closest('a'); if(!a) return;
+      var h=a.getAttribute('href')||'';
+      if(/\/fiches\//.test(h)||a.classList.contains('spec-pill')) return suivre('clic_fiche_technique',{fichier:h.split('/').pop().slice(0,100)});
+      if(h.indexOf('tel:')===0) return suivre('clic_telephone');
+      if(h.indexOf('mailto:')===0) return suivre('clic_courriel');
+      if(/neobex\.ca\/(nous-joindre|en\/contact)/.test(h)) return suivre('clic_contact');
+      if(/^https?:\/\/(www\.)?neobex\.ca\/?$/.test(h)) return suivre('clic_site_neobex');
+    },true);
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
